@@ -559,3 +559,7 @@ nav.site .links a:hover { color: var(--text); }
 .cl-entry li + li { margin-top: 6px; }
 
 .changelog + .actions { margin-top: 28px; }
+
+/* site-chrome-guard: a link in the top bar or footer never breaks inside itself; rows wrap
+   whole links instead and no bar is held to a fixed height. */
+footer a { white-space: nowrap; }
