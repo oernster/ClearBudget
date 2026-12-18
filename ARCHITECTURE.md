@@ -84,7 +84,7 @@ Pure business logic: no I/O, no Qt, no clock (`today` is always a parameter).
 |---------|------|
 | `entities/` | Frozen dataclasses: `Bill`, `IncomeSource`, `CreditCard`, `Commitment`, `MonthBill`, `MonthIncome`. Bills, income and commitments end by naming a final month rather than being deleted, so history keeps them |
 | `value_objects/` | `Amount` (non-negative pence; `pence_from_text` caps typed entry at `MAX_AMOUNT_PENCE`), `YearMonth`, the due-day rule (`due_day`), `MonthGap` (hold-flat gap), `MonthAfloat` (what keeps a month above the overdraft floor), `Recurrence`, `CreditLimitChange`, `BillAmountChange`, `CardDraw` (what an emergency draw charges a card on which day), `SolvencyResult`, card warnings |
-| `services/` | `bank_cashflow` (day-by-day month simulation), `solvency_calculator`, `card_monthly_calculator` and `_card_live_projection`, `card_draws` (draws read off the month's income), `credit_limit_schedule`, `bill_amount_schedule`, `_prorating`, `safe_to_spend` (Safe to Spend Today and the capacity schedule), `reserve_accrual` and `reserve_floor`, `recommendations` (with `_recommendation_plan`, `_recommendation_trials`, `_recommendation_pauses`) |
+| `services/` | `bank_cashflow` (day-by-day month simulation), `solvency_calculator`, `card_monthly_calculator` and `_card_live_projection`, `card_draws` (draws read off the month's income), `card_draw_refusal` (which of a month's draws a card could not cover on their day), `credit_limit_schedule`, `bill_amount_schedule`, `_prorating`, `safe_to_spend` (Safe to Spend Today and the capacity schedule), `reserve_accrual` and `reserve_floor`, `recommendations` (with `_recommendation_plan`, `_recommendation_trials`, `_recommendation_pauses`) |
 | `interfaces/` | Repository Protocols the Infrastructure implements |
 
 Signed balances are plain `int` pence; `Amount` is used only where a value
@@ -105,7 +105,7 @@ file stays under the size cap:
 | `_card_operations`, `_card_projection`, `_card_balance_updates`, `_card_limit_updates` | Credit cards, chained card openings, elapsed-date folds, the credit a card has left on a given day for an emergency draw |
 | `_balance_application`, `_bank_transaction_fold` | Applying dated items to the stored bank balance (one transaction per fold) |
 | `_month_graph_series`, `_projection_series` | Month graph series and the multi-month projection behind exports |
-| `_month_summary_builder` | `MonthSummary` construction |
+| `_month_summary_builder` | `MonthSummary` construction, including refusing the emergency draws a card could not cover from the current month onward (judged from today's card balances chained forward; today comes from the service's injectable `clock`) |
 | `_safe_to_spend_operations` | Safe to Spend adapter, including the repeat-forward income assumption |
 | `_recommendation_operations` | Recommendations adapter over the pure engine |
 | `_reserve_operations` | Commitments CRUD and every Reserves figure |
@@ -120,7 +120,7 @@ Other packages:
 
 | Package | Owns |
 |---------|------|
-| `dto/` | `MonthSummary` (carrying the month's card draws), `SolvencyReport`, `GraphSeries`, `ProjectionMonth`, `CardDrawCheck`, update-check DTOs |
+| `dto/` | `MonthSummary` (carrying the month's card draws and the draws it refused), `SolvencyReport`, `GraphSeries`, `ProjectionMonth`, `CardDrawCheck`, update-check DTOs |
 | `card_draw_text.py` | The one wording of an emergency draw ("emergency draw from &lt;card&gt;, fee £6.00"), read by the month table, Solvency, the Archive and the exports |
 | `ports/` | `ReleaseSource`, the one seam to published releases |
 | `reporting/` | Pure string builders for the HTML exports: `curve` (monotone cubic, shared with the on-screen chart), `chart_svg`, `document`, `month_report`, `projection_report`, `package_report` |
