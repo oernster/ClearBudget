@@ -67,12 +67,23 @@
         <section class="section" id="whats-new" aria-labelledby="whats-new-h" style="margin-top:0;">
             <div class="eyebrow">Changelog</div>
             <h1 id="whats-new-h">What's new</h1>
-            <p class="section-sub">ClearBudget began as a Windows budget planner with private sign-ins and 25 currencies. Releases since have turned it into a forward-looking solvency tool on Windows, macOS and Linux: a balance that keeps itself up to date, a light theme and full keyboard control, then Safe to Spend Today, a Graph page, several budgets per sign-in, Recommendations and Reserves. The most recent releases close gaps between what the app said and what it did: a restore that refuses a damaged backup before touching anything, amounts saved exactly as typed, card payments counted once and downloads less than half their former size.</p>
+            <p class="section-sub">ClearBudget began as a Windows budget planner with private sign-ins and 25 currencies. Releases since have turned it into a forward-looking solvency tool on Windows, macOS and Linux: a balance that keeps itself up to date, a light theme and full keyboard control, then Safe to Spend Today, a Graph page, several budgets per sign-in, Recommendations and Reserves. The most recent releases close gaps between what the app said and what it did: a restore that refuses a damaged backup before touching anything, amounts saved exactly as typed, card payments counted once and downloads less than half their former size. The latest models emergency cash taken from a credit card, marked red wherever it appears.</p>
 
             <div class="changelog">
 
                 <article class="cl-entry">
-                    <div class="ver-tag">v<!--VERSION-->5.7.5<!--/VERSION--></div>
+                    <div class="ver-tag">v<!--VERSION-->5.8.0<!--/VERSION--></div>
+                    <h3>Emergency cash from a credit card; a chosen first month</h3>
+                    <ul>
+                        <li>An income can be marked as cash drawn from a chosen credit card at a card machine and paid into the bank, one-off or recurring, with an optional fee. The bank receives the amount; the card is charged the amount plus the fee on the draw day, at its usual interest rate</li>
+                        <li>A draw the card would not have the credit to cover on that day is refused, as a card machine would refuse it</li>
+                        <li>Every draw reads red wherever it appears: the month table names the card and the fee, the Credit Cards page shows the month's emergency draws, the Solvency breakdown marks the draw's line and states what the month's draws put on your cards; the Archive and exported reports mark it too</li>
+                        <li>Bills and income can now be given a first month as well as a final one, so an entry that begins later is set up today and stays out of the months before it. A final month before the first is refused</li>
+                    </ul>
+                </article>
+
+                <article class="cl-entry">
+                    <div class="ver-tag">v5.7.5</div>
                     <h3>A bill's new amount shows at once; much smaller downloads</h3>
                     <ul>
                         <li>Changing a bill's amount from the month on screen was saved, yet the table kept the old figure until you moved to another month and back. The new amount now appears as the dialog closes; Solvency, the card panels, the graph, Reserves and Recommendations update with it</li>
@@ -140,7 +151,7 @@
                         <li>Errors in background work now reach the log in the data folder, named with the task they came from</li>
                         <li>The README gives the real data folder for the Linux Flatpak</li>
                         <li>On this site the forecast has a page of its own; every page links its stylesheet by a fingerprint of its content, so a page never pairs with stale styling</li>
-                        <li>New DECISIONS-TRADEOFFS.md and TESTING.md documents; the development guide is now DEVELOPMENT.md</li>
+                        <li>The repository gains a guide to how the app is tested; the development guide is now DEVELOPMENT.md</li>
                     </ul>
                 </article>
 

@@ -45,8 +45,8 @@ data kept locally.
 - Per-month skip, amount and due-day overrides for any bill or income
 - One-off "this month only" bills and income; a one-off income can later be
   promoted to a regular one
-- Start and end months for income, end months for bills, plus amount changes
-  that apply from a given month onward without rewriting earlier months
+- A chosen first month and final month for any bill or income, plus amount
+  changes that apply from a given month onward without rewriting earlier months
 - Two delete scopes: stop from the viewed month (history kept) or delete
   entirely
 - Paid and received flags, so money that has already moved is never counted
@@ -102,6 +102,12 @@ data kept locally.
 - Per-card monthly cashflow (charges, payment, interest, minimum due) and a
   six-month balance projection coloured by headroom
 - Scheduled future credit-limit changes that apply themselves when due
+- Emergency card draws: an income marked as cash drawn from a chosen card,
+  one-off or recurring, with an optional fee. The bank receives the amount; the
+  card is charged the amount plus the fee on the draw day and accrues interest
+  at its usual APR. A draw the card could not cover on that day is refused.
+  Every draw reads red wherever it appears: the month table, Solvency, the card
+  panel, the Archive and exported reports
 
 ### Accounts and data
 

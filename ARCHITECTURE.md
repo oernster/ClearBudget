@@ -31,6 +31,7 @@ except where the row says it is a house rule.
 | An exported report adds up (`opening + net == close`), agrees with the on-screen month graph and anchors the current month on the recorded balance | [`tests/application/test_projection_series.py`](tests/application/test_projection_series.py) |
 | The card graph and the Credit Cards view open a future month from the same chained figure (`card_openings_at`), built from the counted bills, so a skipped or switched-off payment never moves a card | [`tests/application/test_card_graph_series.py`](tests/application/test_card_graph_series.py) (`TestCardGraphChaining`) |
 | A typed card balance contains exactly the card's bills ticked paid when it was saved (`balance_included_bill_ids`): those are not taken a second time, while a bill ticked afterwards (the midnight fold ticks a card payment on its own day) still comes off | [`tests/application/test_card_balance_updates.py`](tests/application/test_card_balance_updates.py) (`TestPaymentsTickedAroundASavedBalance`), [`tests/domain/services/test_card_live_projection.py`](tests/domain/services/test_card_live_projection.py), [`tests/infrastructure/test_card_balance_included_bills.py`](tests/infrastructure/test_card_balance_included_bills.py) |
+| An emergency card draw charges its card from its day onward through the same counting as a card bill. It is refused when the card could not cover it on that day. The check opens a future month from the same chained figure (`card_openings_at`) and never counts the draw it replaces | [`tests/application/test_card_draws.py`](tests/application/test_card_draws.py), [`tests/domain/services/test_card_draws.py`](tests/domain/services/test_card_draws.py) |
 | A single exported HTML file references nothing outside itself; an exported package links only to bare sibling filenames; user text cannot inject markup | [`tests/application/reporting/test_reports.py`](tests/application/reporting/test_reports.py), [`test_package_report.py`](tests/application/reporting/test_package_report.py) |
 | The Solvency page and the bank graph agree about every month ahead, because what the current month still has to come has one home (`pending_income` and `pending_bills` in `_balance_projection.py`) | [`tests/application/test_solvency_agrees_with_graph.py`](tests/application/test_solvency_agrees_with_graph.py) |
 | The Solvency bank page and the Reserves page read one simulation, `application/services/_month_walk.walk_month` | [`tests/application/test_month_walk.py`](tests/application/test_month_walk.py) |
@@ -82,8 +83,8 @@ Pure business logic: no I/O, no Qt, no clock (`today` is always a parameter).
 | Package | Owns |
 |---------|------|
 | `entities/` | Frozen dataclasses: `Bill`, `IncomeSource`, `CreditCard`, `Commitment`, `MonthBill`, `MonthIncome`. Bills, income and commitments end by naming a final month rather than being deleted, so history keeps them |
-| `value_objects/` | `Amount` (non-negative pence; `pence_from_text` caps typed entry at `MAX_AMOUNT_PENCE`), `YearMonth`, the due-day rule (`due_day`), `MonthGap` (hold-flat gap), `MonthAfloat` (what keeps a month above the overdraft floor), `Recurrence`, `CreditLimitChange`, `BillAmountChange`, `SolvencyResult`, card warnings |
-| `services/` | `bank_cashflow` (day-by-day month simulation), `solvency_calculator`, `card_monthly_calculator` and `_card_live_projection`, `credit_limit_schedule`, `bill_amount_schedule`, `_prorating`, `safe_to_spend` (Safe to Spend Today and the capacity schedule), `reserve_accrual` and `reserve_floor`, `recommendations` (with `_recommendation_plan`, `_recommendation_trials`, `_recommendation_pauses`) |
+| `value_objects/` | `Amount` (non-negative pence; `pence_from_text` caps typed entry at `MAX_AMOUNT_PENCE`), `YearMonth`, the due-day rule (`due_day`), `MonthGap` (hold-flat gap), `MonthAfloat` (what keeps a month above the overdraft floor), `Recurrence`, `CreditLimitChange`, `BillAmountChange`, `CardDraw` (what an emergency draw charges a card on which day), `SolvencyResult`, card warnings |
+| `services/` | `bank_cashflow` (day-by-day month simulation), `solvency_calculator`, `card_monthly_calculator` and `_card_live_projection`, `card_draws` (draws read off the month's income), `credit_limit_schedule`, `bill_amount_schedule`, `_prorating`, `safe_to_spend` (Safe to Spend Today and the capacity schedule), `reserve_accrual` and `reserve_floor`, `recommendations` (with `_recommendation_plan`, `_recommendation_trials`, `_recommendation_pauses`) |
 | `interfaces/` | Repository Protocols the Infrastructure implements |
 
 Signed balances are plain `int` pence; `Amount` is used only where a value
@@ -101,7 +102,7 @@ file stays under the size cap:
 |--------------|---------|
 | `_bill_operations`, `_income_operations` | CRUD, per-month skip/override/paid/received, history-safe `end_bill` / `end_income` |
 | `_overdraft_operations`, `_overdraft_projection` | Overdraft settings, `MonthGap`, the first future overdrawn month |
-| `_card_operations`, `_card_projection`, `_card_balance_updates`, `_card_limit_updates` | Credit cards, chained card openings, elapsed-date folds |
+| `_card_operations`, `_card_projection`, `_card_balance_updates`, `_card_limit_updates` | Credit cards, chained card openings, elapsed-date folds, the credit a card has left on a given day for an emergency draw |
 | `_balance_application`, `_bank_transaction_fold` | Applying dated items to the stored bank balance (one transaction per fold) |
 | `_month_graph_series`, `_projection_series` | Month graph series and the multi-month projection behind exports |
 | `_month_summary_builder` | `MonthSummary` construction |
@@ -119,7 +120,8 @@ Other packages:
 
 | Package | Owns |
 |---------|------|
-| `dto/` | `MonthSummary`, `SolvencyReport`, `GraphSeries`, `ProjectionMonth`, update-check DTOs |
+| `dto/` | `MonthSummary` (carrying the month's card draws), `SolvencyReport`, `GraphSeries`, `ProjectionMonth`, `CardDrawCheck`, update-check DTOs |
+| `card_draw_text.py` | The one wording of an emergency draw ("emergency draw from &lt;card&gt;, fee £6.00"), read by the month table, Solvency, the Archive and the exports |
 | `ports/` | `ReleaseSource`, the one seam to published releases |
 | `reporting/` | Pure string builders for the HTML exports: `curve` (monotone cubic, shared with the on-screen chart), `chart_svg`, `document`, `month_report`, `projection_report`, `package_report` |
 | `formatting.py` | `fmt()` money rendering and `pence_from_text` |

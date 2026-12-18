@@ -47,7 +47,8 @@ Testing is in [TESTING.md](TESTING.md).
 2. Deletes `ClearBudget.spec`, `dist-pyinstaller\` and `build\`.
 3. Runs `shrink_artwork.py`, which writes the view and tray pictures into
    `build\artwork\` at the size the app draws them (256 px on the longest
-   edge); the 1254 px masters at the root are left alone.
+   edge); the full-size masters at the root (most 1254 px square) are left
+   alone.
 4. Runs PyInstaller (onedir, windowed), embedding `ClearBudget.ico` as the exe
    icon and staging the package, the shrunk artwork and `VERSION`, with the
    `--exclude-module` list from `build_prune.py`.

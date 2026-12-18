@@ -62,7 +62,7 @@ pass-throughs. Read 100% as "100% of what is gated".
 | Directory | Proves | Against |
 |---|---|---|
 | `domain/` | entities, value objects, domain services | values built in the test |
-| `application/` | services and reports | hand-written fakes (`tests/application/fakes.py`) |
+| `application/` | services and reports | hand-written fakes (`tests/application/fakes.py`); a real SQLite file where a service's answer depends on what the repositories store |
 | `infrastructure/` | SQLite repositories, migrations, release source | a real SQLite file (the `db` fixture) |
 | `auth/` | user store, remembered sign-in, full backup including hostile ones | real SQLite files |
 | `shared/` | configuration, budget registry, database copy and validation, single instance | real files in a temp folder |

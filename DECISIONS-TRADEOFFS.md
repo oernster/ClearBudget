@@ -122,6 +122,19 @@ balance paid down part way through the month is charged as though it had
 stood all month, so the projection can run slightly high for a card being
 paid down.
 
+### An emergency card draw is income that charges a card
+
+Cash taken from a credit card and paid into the bank is entered as an income
+marked as drawn from a chosen card, one-off or recurring, rather than as a
+new kind of entry. The bank receives the amount; the card is charged the
+amount plus any fee on the same day, counted exactly as a card bill is, so
+its interest follows the card's usual rate. A draw the card could not cover
+on that day is refused rather than warned about, since a card machine would
+refuse it too. Every draw reads red wherever it appears, because it is
+borrowing that looks like income. The cost: many cards charge cash at a
+higher rate than purchases, which the projection does not model, so a card's
+interest can run low while a draw is outstanding.
+
 ### One anchored simulation
 
 The current month opens from the balance actually recorded; every later month
@@ -172,9 +185,10 @@ afloat line beneath it.
 ### A change applies from its month forward
 
 A bill can change amount from a month onward while earlier months keep theirs;
-a single-month override still wins. A new bill starts in the month it was
-created. A month already reported keeps what it really cost; the cost is two
-mechanisms to learn.
+a single-month override still wins. A new bill or income starts in the month
+it was created unless another first month is chosen; a final month before the
+first is refused. A month already reported keeps what it really cost; the cost
+is two mechanisms to learn.
 
 ### Ending is not deleting
 

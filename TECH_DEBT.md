@@ -8,7 +8,7 @@ decisions, not work.
 ## 1. The UI imports the domain directly
 
 The architecture has the UI reach the application layer through DTOs. In
-practice 24 UI modules import the domain in 43 statements: 34 take value
+practice 27 UI modules import the domain in 47 statements: 38 take value
 objects (`Amount`, `YearMonth` and their kind), 5 take entities and 4 take
 domain services. Every written layer rule holds; the cost is that a domain
 change can reach a widget without passing the application layer.
