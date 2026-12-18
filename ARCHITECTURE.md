@@ -83,7 +83,7 @@ Pure business logic: no I/O, no Qt, no clock (`today` is always a parameter).
 | Package | Owns |
 |---------|------|
 | `entities/` | Frozen dataclasses: `Bill`, `IncomeSource`, `CreditCard`, `Commitment`, `MonthBill`, `MonthIncome`. Bills, income and commitments end by naming a final month rather than being deleted, so history keeps them |
-| `value_objects/` | `Amount` (non-negative pence; `pence_from_text` caps typed entry at `MAX_AMOUNT_PENCE`), `YearMonth`, the due-day rule (`due_day`), `MonthGap` (hold-flat gap), `MonthAfloat` (what keeps a month above the overdraft floor), `Recurrence`, `CreditLimitChange`, `BillAmountChange`, `CardDraw` (what an emergency draw charges a card on which day), `SolvencyResult`, card warnings |
+| `value_objects/` | `Amount` (non-negative pence; `pence_from_text` caps typed entry at `MAX_AMOUNT_PENCE`), `YearMonth`, the due-day rule (`due_day`), `MonthGap` (hold-flat gap), `MonthAfloat` (what keeps a month above the overdraft floor), `Recurrence`, `CreditLimitChange`, `BillAmountChange`, `CardDraw` (what an emergency draw charges a card on which day), `SolvencyResult` |
 | `services/` | `bank_cashflow` (day-by-day month simulation), `solvency_calculator`, `card_monthly_calculator` and `_card_live_projection`, `card_draws` (draws read off the month's income), `card_draw_refusal` (which of a month's draws a card could not cover on their day), `credit_limit_schedule`, `bill_amount_schedule`, `_prorating`, `safe_to_spend` (Safe to Spend Today and the capacity schedule), `reserve_accrual` and `reserve_floor`, `recommendations` (with `_recommendation_plan`, `_recommendation_trials`, `_recommendation_pauses`) |
 | `interfaces/` | Repository Protocols the Infrastructure implements |
 
