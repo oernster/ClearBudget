@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from clear_budget.domain.value_objects.amount import Amount
 from clear_budget.domain.value_objects.due_day import check_due_day
 from clear_budget.domain.value_objects.year_month import YearMonth
+from clear_budget.shared.errors import InvalidCardDrawError
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,10 +49,35 @@ class IncomeSource:
     # is movable; the Recommendations engine proposes retiming only what can
     # move.
     day_fixed: bool = False
+    # The credit card this income is drawn from (cash taken out on a card and
+    # paid into the bank): an emergency source of funds. None for ordinary
+    # income. The draw is income to the bank and a charge on this card.
+    source_card_id: int | None = None
+    # What the card provider charges for the draw. It lands on the card with
+    # the draw; the bank receives `amount` alone.
+    card_fee: Amount = Amount(pence=0)
 
     def __post_init__(self) -> None:
-        """Refuse an arrival day no month can have, as Bill does."""
+        """Refuse an arrival day no month can have, as Bill does.
+
+        A card draw must name its day, because the card is charged on it; a
+        fee belongs to a card draw and to nothing else.
+        """
         check_due_day(self.day_of_month)
+        if self.source_card_id is not None and self.day_of_month is None:
+            raise InvalidCardDrawError("A card draw needs the day it is drawn.")
+        if self.source_card_id is None and self.card_fee.pence:
+            raise InvalidCardDrawError("Only a card draw can carry a card fee.")
+
+    @property
+    def is_card_draw(self) -> bool:
+        """Whether this income is cash drawn from a credit card."""
+        return self.source_card_id is not None
+
+    @property
+    def card_charge(self) -> Amount:
+        """What the draw puts on the card: the amount plus the fee."""
+        return self.amount + self.card_fee
 
     def is_active_in_month(self, year_month: YearMonth) -> bool:
         """Whether this income appears in the given month.

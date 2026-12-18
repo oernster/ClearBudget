@@ -5,7 +5,11 @@ from typing import ClassVar
 
 from PySide6.QtCore import Qt, QTimer
 
-from clear_budget.shared.errors import InvalidAmountError, InvalidDueDayError
+from clear_budget.shared.errors import (
+    InvalidAmountError,
+    InvalidCardDrawError,
+    InvalidDueDayError,
+)
 from clear_budget.ui.views._month_view_cell_edits import (
     BILL_AMOUNT_COL,
     BILL_CATEGORY_COL,
@@ -173,7 +177,11 @@ class MonthViewEditMixin:
             return
         try:
             u = edited_income(inc, item.column(), item.text().strip())
-        except (InvalidAmountError, InvalidDueDayError) as refusal:
+        except (
+            InvalidAmountError,
+            InvalidDueDayError,
+            InvalidCardDrawError,
+        ) as refusal:
             self._refuse_cell_edit(refusal)
             return
         if u is None or u == inc:

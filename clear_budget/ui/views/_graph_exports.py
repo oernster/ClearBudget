@@ -37,6 +37,9 @@ class GraphExportsMixin:
             series=self._series,
             floor_pence=self._floor_pence(),
             floor_values=self._reserve_floor_values(),
+            draw_lines=self.budget_service.card_draw_lines(
+                year_month=self.current_month
+            ),
         )
         self._write(html, suggested=f"{self._slug(self._title)}{_HTML_SUFFIX}")
 

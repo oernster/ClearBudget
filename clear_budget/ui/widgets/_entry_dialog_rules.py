@@ -44,11 +44,28 @@ class EntryDialogRulesMixin(AmountRefusalMixin):
         return True
 
 
-def entry_start_month(existing, viewed: YearMonth) -> YearMonth | None:
+def entry_start_month(
+    existing, viewed: YearMonth, chosen: YearMonth | None = None
+) -> YearMonth | None:
     """Where a saved entry starts.
 
-    A new entry exists from the month it was added in, so it never appears
-    in months before it. An edit keeps the start the entry already has, even
-    None, since moving it would restate what earlier months reported.
+    A first month the user chose wins. Otherwise a new entry exists from the
+    month it was added in, so it never appears in months before it; an edit
+    keeps the start the entry already has, even None, since moving it without
+    being asked would restate what earlier months reported.
     """
+    if chosen is not None:
+        return chosen
     return viewed if existing is None else existing.start_ym
+
+
+def month_range_refusal(
+    start: YearMonth | None, end: YearMonth | None, *, noun: str
+) -> str | None:
+    """Why a first and final month cannot both stand; None when they can."""
+    if start is not None and end is not None and end < start:
+        return (
+            f"This {noun} cannot end before it starts: the final month is"
+            " earlier than the first month."
+        )
+    return None

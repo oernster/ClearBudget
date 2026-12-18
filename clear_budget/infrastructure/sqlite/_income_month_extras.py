@@ -48,8 +48,9 @@ class IncomeMonthExtrasMixin:
         cursor.execute(
             """
             INSERT INTO income_month_extras
-            (year, month, name, amount_pence, day_of_month, is_reliable)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (year, month, name, amount_pence, day_of_month, is_reliable,
+             source_card_id, card_fee_pence)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 year_month.year,
@@ -58,6 +59,8 @@ class IncomeMonthExtrasMixin:
                 income.amount.pence,
                 income.day_of_month,
                 1 if income.is_reliable else 0,
+                income.source_card_id,
+                income.card_fee.pence,
             ),
         )
         self.conn.commit()
@@ -70,6 +73,8 @@ class IncomeMonthExtrasMixin:
             day_of_month=income.day_of_month,
             active=True,
             is_month_only=True,
+            source_card_id=income.source_card_id,
+            card_fee=income.card_fee,
         )
 
     def list_extras_for_month(self, *, year_month: YearMonth) -> list[IncomeSource]:
@@ -77,7 +82,8 @@ class IncomeMonthExtrasMixin:
         cursor = self.conn.cursor()
         cursor.execute(
             """
-            SELECT id, name, amount_pence, day_of_month, is_reliable, received
+            SELECT id, name, amount_pence, day_of_month, is_reliable, received,
+                   source_card_id, card_fee_pence
             FROM income_month_extras
             WHERE year = ? AND month = ?
             """,
@@ -93,6 +99,8 @@ class IncomeMonthExtrasMixin:
                 active=True,
                 is_month_only=True,
                 received_for_month=bool(row["received"]),
+                source_card_id=row["source_card_id"],
+                card_fee=Amount(pence=row["card_fee_pence"]),
             )
             for row in cursor.fetchall()
         ]
@@ -105,7 +113,8 @@ class IncomeMonthExtrasMixin:
         cursor.execute(
             """
             UPDATE income_month_extras
-            SET name = ?, amount_pence = ?, day_of_month = ?, is_reliable = ?
+            SET name = ?, amount_pence = ?, day_of_month = ?, is_reliable = ?,
+                source_card_id = ?, card_fee_pence = ?
             WHERE id = ? AND year = ? AND month = ?
             """,
             (
@@ -113,6 +122,8 @@ class IncomeMonthExtrasMixin:
                 income.amount.pence,
                 income.day_of_month,
                 1 if income.is_reliable else 0,
+                income.source_card_id,
+                income.card_fee.pence,
                 income.id,
                 year_month.year,
                 year_month.month,

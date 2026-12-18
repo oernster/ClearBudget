@@ -290,8 +290,20 @@ class MonthView(
                 )
             self._offer_apply_edited_bill(bill, eb)
 
+    def _income_dialog(self, income) -> IncomeDialog:
+        """The income dialog, with the cards a draw can come from."""
+        return IncomeDialog(
+            self,
+            income,
+            current_month=self.view_model.current_month,
+            cards=self.view_model.active_cards(),
+            check_draw=lambda candidate: self.view_model.check_card_draw(
+                income=candidate, replacing=income
+            ),
+        )
+
     def on_add_income(self) -> None:
-        dialog = IncomeDialog(self, None, current_month=self.view_model.current_month)
+        dialog = self._income_dialog(None)
         if dialog.exec() == IncomeDialog.Accepted and (inc := dialog.get_income()):
             if dialog.one_off_check.isChecked():
                 persisted = self.view_model.add_income_month_extra(income=inc)
@@ -305,7 +317,7 @@ class MonthView(
 
     def _edit_income_dialog(self, income) -> None:
         had_override = income.has_month_override
-        dialog = IncomeDialog(self, income, current_month=self.view_model.current_month)
+        dialog = self._income_dialog(income)
         if dialog.exec() != IncomeDialog.Accepted:
             return
         inc = dialog.get_income()

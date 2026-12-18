@@ -6,6 +6,7 @@ rather than computed here: the dialog reads a month that has already been
 read, so recomputing it would be a second answer to a settled question.
 """
 
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from clear_budget.application.card_draw_text import card_draw_display_name
 from clear_budget.domain.value_objects.year_month import YearMonth
 from clear_budget.ui import theme, ui_scale
 from clear_budget.ui.utils import reserves_text
@@ -32,17 +34,20 @@ class ArchiveDetailDialog(QDialog):
         year_month: YearMonth = None,
         summary=None,
         reserved=None,
+        card_names=None,
     ) -> None:
         """Initialize archive detail dialog.
 
         `reserved` is what the month held back at its close, as an Amount;
         None means this budget sets nothing aside and the line is left off
-        entirely rather than stated as zero.
+        entirely rather than stated as zero. `card_names` names the cards an
+        emergency draw came from.
         """
         super().__init__(parent)
         self.year_month = year_month
         self.summary = summary
         self.reserved = reserved
+        self.card_names = card_names or {}
         self.setWindowTitle(f"Archive Details - {year_month}")
         # Size only, never position: see bill_dialog. A fixed virtual-desktop
         # point pins the dialog to one monitor; sized alone, Qt centres it on
@@ -140,19 +145,25 @@ class ArchiveDetailDialog(QDialog):
         # Populate income
         if self.summary:
             income_table.setRowCount(len(self.summary.income_sources))
+            danger = QColor(theme.colours()["danger"])
             for row, income in enumerate(self.summary.income_sources):
-                income_table.setItem(row, 0, QTableWidgetItem(income.name))
-                income_table.setItem(row, 1, QTableWidgetItem(str(income.amount)))
-                income_table.setItem(
-                    row, 2, QTableWidgetItem("✓" if income.is_reliable else "✗")
+                name = (
+                    card_draw_display_name(income, self.card_names)
+                    if income.is_card_draw
+                    else income.name
                 )
-                income_table.setItem(
-                    row,
-                    3,
-                    QTableWidgetItem(
-                        str(income.day_of_month) if income.day_of_month else "~"
-                    ),
+                cells = (
+                    name,
+                    str(income.amount),
+                    "✓" if income.is_reliable else "✗",
+                    str(income.day_of_month) if income.day_of_month else "~",
                 )
+                for col, text in enumerate(cells):
+                    item = QTableWidgetItem(text)
+                    # An emergency card draw reads red wherever it is shown.
+                    if income.is_card_draw:
+                        item.setForeground(danger)
+                    income_table.setItem(row, col, item)
 
         # Close button
         close_btn = QPushButton("Close")

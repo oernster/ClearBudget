@@ -50,6 +50,8 @@ tbody tr:last-child td { border-bottom: none; }
 .state-safe { color: $EMERALD_52; }
 .state-caution { color: $AMBER_56; }
 .state-red { color: $RED_71; }
+/* Emergency card draws read red in a report as they do on screen. */
+.card-draws, .card-draws h2 { color: $RED_71; border-color: $RED_71; }
 footer { color: $GREY_65; font-size: 13px; text-align: center; margin-top: 30px; }
 @media print {
   /* Keep the dark identity when printed rather than dropping to a white page

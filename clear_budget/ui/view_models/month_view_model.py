@@ -165,6 +165,23 @@ class MonthViewModel(QObject):
         )
         self.refresh_month_summary()
 
+    def card_names(self) -> dict[int, str]:
+        """Every card's name by id, closed cards included, for draw labels."""
+        return self.budget_service.card_names()
+
+    def active_cards(self) -> list:
+        """The cards an emergency draw can be taken from."""
+        return self.budget_service.get_credit_cards()
+
+    def check_card_draw(self, *, income, replacing=None):
+        """Whether the draw's card covers it on its day in the viewed month."""
+        return self.budget_service.check_card_draw(
+            income=income,
+            year_month=self.current_month,
+            today=self.today,
+            replacing=replacing,
+        )
+
     def add_income(self, *, income):
         """Create a new income source and refresh summary. Returns it persisted."""
         persisted = self.budget_service.add_income(income=income)

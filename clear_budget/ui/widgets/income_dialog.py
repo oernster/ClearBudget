@@ -35,16 +35,20 @@ from PySide6.QtWidgets import (
 
 from clear_budget.domain.entities.income_source import IncomeSource
 from clear_budget.domain.value_objects.year_month import YearMonth
-from clear_budget.shared.errors import InvalidAmountError
+from clear_budget.shared.errors import InvalidAmountError, InvalidCardDrawError
 from clear_budget.ui import label_roles
 from clear_budget.ui.utils.format_helpers import MONTH_NAMES
+from clear_budget.ui.widgets._income_card_draw import IncomeCardDrawMixin
+from clear_budget.ui.widgets._start_month_section import StartMonthMixin
 from clear_budget.ui.widgets._entry_dialog_rules import (
     EntryDialogRulesMixin,
     entry_start_month,
 )
 
 
-class IncomeDialog(EntryDialogRulesMixin, QDialog):
+class IncomeDialog(
+    IncomeCardDrawMixin, StartMonthMixin, EntryDialogRulesMixin, QDialog
+):
     """Dialog for creating/editing an income source."""
 
     def __init__(
@@ -52,11 +56,19 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
         parent=None,
         income: IncomeSource | None = None,
         current_month: YearMonth | None = None,
+        cards=(),
+        check_draw=None,
     ) -> None:
-        """Initialize income dialog."""
+        """Initialize income dialog.
+
+        `cards` are the active cards an emergency draw can come from;
+        `check_draw` answers whether a candidate draw's card can cover it.
+        """
         super().__init__(parent)
         self.income = income
         self.current_month = current_month or YearMonth.today()
+        self.cards = tuple(cards)
+        self.check_draw = check_draw or (lambda _candidate: None)
         self.setWindowTitle("Add Income" if income is None else "Edit Income")
         self.setModal(True)
         # Size only, never position: see bill_dialog. A fixed virtual-desktop
@@ -106,6 +118,8 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
         )
         layout.addWidget(self.day_fixed_check)
 
+        self._build_card_draw_section(layout)
+
         month = self._month_label
         self.one_off_check = QCheckBox(f"This is a one-off, {month} only")
         self.one_off_check.setToolTip(
@@ -113,6 +127,8 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
             "Unticked, it is a regular income arriving every month."
         )
         layout.addWidget(self.one_off_check)
+
+        self._build_start_month(layout, noun="income")
 
         # Worded exactly as the bill dialog words its own, because it is the
         # same idea and two phrasings for one concept teach the user twice.
@@ -172,6 +188,9 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
             self.end_month_edit.setDate(
                 QDate(income.end_ym.year, income.end_ym.month, 1)
             )
+        self._load_card_draw(income)
+        if not income.is_month_only:
+            self._load_start_month(income.start_ym)
 
     def _apply_context(self) -> None:
         """Show the controls this context can express; say what will happen.
@@ -190,9 +209,17 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
         self.scope_check.setVisible(recurring)
         self.ends_check.setVisible(recurring)
         self.end_month_edit.setVisible(recurring and self.ends_check.isChecked())
+        # A one-off lives in one month by definition; anything regular, new or
+        # edited, can be given its first month. An edit scoped to this month
+        # alone changes nothing about when the income starts, so it is hidden
+        # there rather than offered and then ignored.
+        self._show_start_month(
+            not is_one_off and not wants_one_off and not self.scope_check.isChecked()
+        )
         text = self._status_text(wants_one_off, self.scope_check.isChecked())
         self.status_label.setText(text)
         label_roles.set_role(self.status_label, self._status_role(wants_one_off))
+        self._apply_card_draw_context()
 
     def _is_promotion(self, wants_one_off: bool) -> bool:
         """Whether saving would turn this one-off into a recurring income.
@@ -245,8 +272,18 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
         return YearMonth(year=chosen.year(), month=chosen.month())
 
     def accept(self) -> None:
-        """Close only with an amount that can be saved exactly as typed."""
-        if self._refuse_unreadable_amount():
+        """Close only with figures that can be saved exactly as typed.
+
+        A card draw must also name its card and day; it must fit the card's
+        available credit on that day.
+        """
+        if self._refuse_unreadable_amount() or self._refuse_unreadable_fee():
+            return
+        if self._refuse_month_range(
+            self._chosen_start_month(), self._chosen_end_month(), noun="income"
+        ):
+            return
+        if self._refuse_uncoverable_draw(self.get_income()):
             return
         super().accept()
 
@@ -274,10 +311,14 @@ class IncomeDialog(EntryDialogRulesMixin, QDialog):
                 is_reliable=True,
                 day_of_month=due_day_value,
                 active=True,
-                start_ym=entry_start_month(self.income, self.current_month),
+                start_ym=entry_start_month(
+                    self.income, self.current_month, self._chosen_start_month()
+                ),
                 end_ym=self._chosen_end_month(),
                 is_month_only=self.one_off_check.isChecked(),
                 day_fixed=self.day_fixed_check.isChecked(),
+                source_card_id=self._chosen_card_id(),
+                card_fee=self._typed_fee(),
             )
-        except (InvalidAmountError, ValueError, AttributeError):
+        except (InvalidAmountError, InvalidCardDrawError, ValueError, AttributeError):
             return None

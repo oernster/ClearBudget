@@ -29,6 +29,7 @@ from clear_budget.ui.widgets._tray_buttons import (
     build_bank_button,
 )
 from clear_budget.ui.views._solvency_panel_assumed import SolvencyPanelAssumedMixin
+from clear_budget.ui.views._solvency_panel_card_draws import SolvencyCardDrawsMixin
 from clear_budget.ui.views._solvency_panel_display import SolvencyPanelDisplayMixin
 from clear_budget.ui.views._solvency_panel_layout import SolvencyPanelLayoutMixin
 from clear_budget.ui.views._solvency_panel_midmonth import (
@@ -70,6 +71,7 @@ _PILOTS = (
 
 class SolvencyPanel(
     SolvencyPanelAssumedMixin,
+    SolvencyCardDrawsMixin,
     SolvencyPanelDisplayMixin,
     SolvencyPanelLayoutMixin,
     SolvencyPanelMidmonthMixin,

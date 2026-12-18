@@ -316,23 +316,30 @@ class CreditCardViewLoaderMixin:
         if state:
             pdate = f" (paid day {state.payment_date})" if state.payment_date else ""
             month_fields = [
-                ("Month Charges", str(state.charges)),
-                ("Payment Received", f"{state.payment_received}{pdate}"),
-                ("Month Interest", str(state.monthly_interest)),
-                ("Min Payment Due", str(state.minimum_payment)),
+                ("Month Charges", str(state.charges), None),
+                ("Payment Received", f"{state.payment_received}{pdate}", None),
+                ("Month Interest", str(state.monthly_interest), None),
+                ("Min Payment Due", str(state.minimum_payment), None),
             ]
+            # Cash drawn on the card into the bank: an emergency source of
+            # funds, so it is stated apart from the charges it is part of and
+            # in red, as everywhere a draw appears.
+            if state.emergency_draws.pence:
+                month_fields.append(
+                    ("Emergency Draws", str(state.emergency_draws), colours["danger"])
+                )
         else:
             month_fields = [
-                ("Month Charges", "-"),
-                ("Payment Received", "-"),
-                ("Month Interest", "-"),
-                ("Min Payment Due", "-"),
+                ("Month Charges", "-", None),
+                ("Payment Received", "-", None),
+                ("Month Interest", "-", None),
+                ("Min Payment Due", "-", None),
             ]
 
         month_grid = QGridLayout()
         month_grid.setHorizontalSpacing(ui_scale.px(24))
-        for idx, (label, value) in enumerate(month_fields):
-            month_grid.addWidget(self._field_widget(label, value), 0, idx)
+        for idx, (label, value, color) in enumerate(month_fields):
+            month_grid.addWidget(self._field_widget(label, value, color), 0, idx)
         month_grid.setColumnStretch(len(month_fields), 1)
         outer.addLayout(month_grid)
 

@@ -136,6 +136,11 @@ class SolvencyPanelLayoutMixin:
             label_roles.SOLVENCY_REMAINING_CARD, "Still due this month (cards): -"
         )
         layout.addWidget(self.remaining_card_label)
+        # What emergency card draws put on the cards this month: red, hidden
+        # in a month with none.
+        self.card_draws_label = _line(label_roles.DANGER_NOTE)
+        self.card_draws_label.hide()
+        layout.addWidget(self.card_draws_label)
         self.month_breakdown_label = _line(label_roles.SOLVENCY_BREAKDOWN)
         layout.addWidget(self.month_breakdown_label)
         self.gap_label = _line(label_roles.SOLVENCY_COMMITTED)

@@ -58,6 +58,12 @@ class GraphPackageExportMixin:
             months=months,
             series_by_month=self._series_by_month(months),
             recorded_balance_pence=self.budget_service.get_bank_balance_pence(),
+            draw_lines_by_month={
+                (m.year, m.month): self.budget_service.card_draw_lines(
+                    year_month=YearMonth(m.year, m.month)
+                )
+                for m in months
+            },
         )
         folder = self._chosen_folder(package_folder_name(months))
         if folder is None:

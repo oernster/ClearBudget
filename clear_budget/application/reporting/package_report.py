@@ -63,6 +63,7 @@ def build_package(
     months,
     series_by_month,
     recorded_balance_pence: int | None = None,
+    draw_lines_by_month=None,
 ) -> tuple[PackageFile, ...]:
     """Render a month range as an index plus one page per month.
 
@@ -77,6 +78,8 @@ def build_package(
         recorded_balance_pence: The bank balance the projection was chained
             from, stated on the index exactly as the standalone report states
             it.
+        draw_lines_by_month: {(year, month): lines} naming each month's
+            emergency card draws, listed in red on that month's page.
 
     Returns the index first, then the month pages in calendar order.
     """
@@ -107,6 +110,9 @@ def build_package(
                     floor_pence=month.floor_pence,
                     floor_values=month.reserve_floor_pence,
                     home_link=INDEX_NAME,
+                    draw_lines=(draw_lines_by_month or {}).get(
+                        (month.year, month.month), ()
+                    ),
                 ),
             )
         )

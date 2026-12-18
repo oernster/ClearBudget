@@ -35,6 +35,10 @@ _ZERO_TEXT = (
     "not have, which either means an arranged overdraft or a payment that "
     "will not clear."
 )
+_DRAWS_TEXT = (
+    "Cash taken out on a credit card and paid into the bank this month. Each "
+    "is counted as income here and charged to its card on the same day."
+)
 
 
 def _day_labels(days: int) -> tuple:
@@ -62,6 +66,21 @@ def _figures(totals) -> str:
     return f'<dl class="figures">{items}</dl>'
 
 
+def _draws_section(draw_lines) -> str:
+    """The month's emergency card draws, in red; nothing when there are none.
+
+    A draw is inside the balance the graph plots, where it cannot be told
+    from wages, so the report names each one apart.
+    """
+    if not draw_lines:
+        return ""
+    items = "".join(f"<li>{escape(line)}</li>" for line in draw_lines)
+    return (
+        '<section class="card-draws">\n<h2>Emergency card draws</h2>\n'
+        f"<p>{escape(_DRAWS_TEXT)}</p>\n<ul>{items}</ul>\n</section>\n"
+    )
+
+
 def _back_to_index(home_link) -> str:
     """A link home; nothing at all when this page stands alone.
 
@@ -82,6 +101,7 @@ def month_report_html(
     floor_pence: int = 0,
     floor_values=None,
     home_link=None,
+    draw_lines=(),
 ) -> str:
     """Render one month's graph as a standalone HTML document.
 
@@ -98,9 +118,11 @@ def month_report_html(
             one page of a package rather than an export on its own. None keeps
             the page standalone, which is what a single-month export is: it
             must survive being emailed by itself, so it gets no link out.
+        draw_lines: the month's emergency card draws, one worded line each,
+            listed in red so none hides inside the plotted balance.
     """
     plotted = list(series)
-    back = _back_to_index(home_link)
+    back = _draws_section(draw_lines) + _back_to_index(home_link)
     if not plotted or not plotted[0].values:
         body = "<section><p>There is nothing to plot for this month.</p></section>"
         return document(title=title, subtitle=subtitle, body=body + back)

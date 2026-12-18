@@ -16,6 +16,13 @@ from clear_budget.infrastructure.sqlite._income_month_extras import (
 # existed keeps appearing in exactly the months it always did.
 _BOUND_COLUMNS = "start_year, start_month, end_year, end_month"
 
+# Every column a plain read of an income source needs, in one place so the
+# reads cannot drift apart.
+_SOURCE_COLUMNS = (
+    "id, name, amount_pence, is_reliable, day_of_month, active, day_fixed, "
+    f"source_card_id, card_fee_pence, {_BOUND_COLUMNS}"
+)
+
 
 def _bounds(row) -> tuple[YearMonth | None, YearMonth | None]:
     """The first and last month a row states, each None when unbounded."""
@@ -42,6 +49,44 @@ def _bound_values(income: IncomeSource) -> tuple[int | None, ...]:
     )
 
 
+def _row_to_source(row, **month_flags: bool) -> IncomeSource:
+    """One income_sources row, month bounds and card draw included.
+
+    `month_flags` carries the per-month state a month query joins in
+    (skipped, overridden, received); a plain read has none.
+    """
+    start_ym, end_ym = _bounds(row)
+    return IncomeSource(
+        id=row["id"],
+        name=row["name"],
+        amount=Amount(pence=row["amount_pence"]),
+        is_reliable=bool(row["is_reliable"]),
+        day_of_month=due_day_from_storage(row["day_of_month"]),
+        active=bool(row["active"]),
+        start_ym=start_ym,
+        end_ym=end_ym,
+        day_fixed=bool(row["day_fixed"]),
+        source_card_id=row["source_card_id"],
+        card_fee=Amount(pence=row["card_fee_pence"]),
+        **month_flags,
+    )
+
+
+def _write_values(income: IncomeSource) -> tuple:
+    """The values an add or an update writes, in column order."""
+    return (
+        income.name,
+        income.amount.pence,
+        1 if income.is_reliable else 0,
+        income.day_of_month,
+        1 if income.active else 0,
+        *_bound_values(income),
+        1 if income.day_fixed else 0,
+        income.source_card_id,
+        income.card_fee.pence,
+    )
+
+
 @dataclass
 class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
     """SQLite-backed income source repository."""
@@ -51,57 +96,24 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
     def list_active(self) -> list[IncomeSource]:
         """List all active income sources."""
         cursor = self.conn.cursor()
-        cursor.execute(f"""
-            SELECT id, name, amount_pence, is_reliable, day_of_month, active, day_fixed,
-                   {_BOUND_COLUMNS}
-            FROM income_sources
-            WHERE active = 1
-            """)
-        return [self._row_to_source(row) for row in cursor.fetchall()]
+        cursor.execute(f"SELECT {_SOURCE_COLUMNS} FROM income_sources WHERE active = 1")
+        return [_row_to_source(row) for row in cursor.fetchall()]
 
     def list_all(self) -> list[IncomeSource]:
         """List all income sources including inactive."""
         cursor = self.conn.cursor()
-        cursor.execute(f"""
-            SELECT id, name, amount_pence, is_reliable, day_of_month, active, day_fixed,
-                   {_BOUND_COLUMNS}
-            FROM income_sources
-            """)
-        return [self._row_to_source(row) for row in cursor.fetchall()]
-
-    @staticmethod
-    def _row_to_source(row) -> IncomeSource:
-        """One income_sources row, month bounds included."""
-        start_ym, end_ym = _bounds(row)
-        return IncomeSource(
-            id=row["id"],
-            name=row["name"],
-            amount=Amount(pence=row["amount_pence"]),
-            is_reliable=bool(row["is_reliable"]),
-            day_of_month=due_day_from_storage(row["day_of_month"]),
-            active=bool(row["active"]),
-            start_ym=start_ym,
-            end_ym=end_ym,
-            day_fixed=bool(row["day_fixed"]),
-        )
+        cursor.execute(f"SELECT {_SOURCE_COLUMNS} FROM income_sources")
+        return [_row_to_source(row) for row in cursor.fetchall()]
 
     def get_by_id(self, *, income_id: int) -> IncomeSource | None:
         """Get income source by ID."""
         cursor = self.conn.cursor()
         cursor.execute(
-            f"""
-            SELECT id, name, amount_pence, is_reliable, day_of_month, active, day_fixed,
-                   {_BOUND_COLUMNS}
-            FROM income_sources WHERE id = ?
-            """,
+            f"SELECT {_SOURCE_COLUMNS} FROM income_sources WHERE id = ?",
             (income_id,),
         )
         row = cursor.fetchone()
-
-        if not row:
-            return None
-
-        return self._row_to_source(row)
+        return _row_to_source(row) if row else None
 
     def add(self, *, income: IncomeSource) -> IncomeSource:
         """Add an income source."""
@@ -110,32 +122,14 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
             """
             INSERT INTO income_sources
             (name, amount_pence, is_reliable, day_of_month, active,
-             start_year, start_month, end_year, end_month, day_fixed)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             start_year, start_month, end_year, end_month, day_fixed,
+             source_card_id, card_fee_pence)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (
-                income.name,
-                income.amount.pence,
-                1 if income.is_reliable else 0,
-                income.day_of_month,
-                1 if income.active else 0,
-                *_bound_values(income),
-                1 if income.day_fixed else 0,
-            ),
+            _write_values(income),
         )
         self.conn.commit()
-
-        return IncomeSource(
-            id=cursor.lastrowid,
-            name=income.name,
-            amount=income.amount,
-            is_reliable=income.is_reliable,
-            day_of_month=income.day_of_month,
-            active=income.active,
-            start_ym=income.start_ym,
-            end_ym=income.end_ym,
-            day_fixed=income.day_fixed,
-        )
+        return self.get_by_id(income_id=cursor.lastrowid)
 
     def update(self, *, income: IncomeSource) -> IncomeSource:
         """Update an income source."""
@@ -146,19 +140,10 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
             SET name = ?, amount_pence = ?, is_reliable = ?,
                 day_of_month = ?, active = ?,
                 start_year = ?, start_month = ?, end_year = ?, end_month = ?,
-                day_fixed = ?
+                day_fixed = ?, source_card_id = ?, card_fee_pence = ?
             WHERE id = ?
             """,
-            (
-                income.name,
-                income.amount.pence,
-                1 if income.is_reliable else 0,
-                income.day_of_month,
-                1 if income.active else 0,
-                *_bound_values(income),
-                1 if income.day_fixed else 0,
-                income.id,
-            ),
+            (*_write_values(income), income.id),
         )
         self.conn.commit()
         return income
@@ -174,15 +159,12 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
     def hard_delete(self, *, income_id: int) -> None:
         """Permanently remove an income source from the database."""
         cursor = self.conn.cursor()
-        cursor.execute(
-            "DELETE FROM income_month_overrides WHERE income_id = ?", (income_id,)
-        )
-        cursor.execute(
-            "DELETE FROM income_month_skips WHERE income_id = ?", (income_id,)
-        )
-        cursor.execute(
-            "DELETE FROM income_month_received WHERE income_id = ?", (income_id,)
-        )
+        for table in (
+            "income_month_overrides",
+            "income_month_skips",
+            "income_month_received",
+        ):
+            cursor.execute(f"DELETE FROM {table} WHERE income_id = ?", (income_id,))
         cursor.execute("DELETE FROM income_sources WHERE id = ?", (income_id,))
         self.conn.commit()
 
@@ -198,6 +180,7 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
         cursor = self.conn.cursor()
         active_filter = "" if include_inactive else "AND i.active = 1"
         skip_filter = "" if include_inactive else "AND s.income_id IS NULL"
+        y, m = year_month.year, year_month.month
         cursor.execute(
             f"""
             SELECT
@@ -208,6 +191,8 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
                 COALESCE(o.day_of_month, i.day_of_month) AS day_of_month,
                 i.active,
                 i.day_fixed,
+                i.source_card_id,
+                i.card_fee_pence,
                 i.start_year,
                 i.start_month,
                 i.end_year,
@@ -232,35 +217,14 @@ class SQLiteIncomeSourceRepository(IncomeMonthExtrasMixin):
               {active_filter}
               {skip_filter}
             """,
-            (
-                year_month.year,
-                year_month.month,
-                year_month.year,
-                year_month.month,
-                year_month.year,
-                year_month.month,
-                year_month.year,
-                year_month.year,
-                year_month.month,
-                year_month.year,
-                year_month.year,
-                year_month.month,
-            ),
+            (y, m, y, m, y, m, y, y, m, y, y, m),
         )
         return [
-            IncomeSource(
-                id=row["id"],
-                name=row["name"],
-                amount=Amount(pence=row["amount_pence"]),
-                is_reliable=bool(row["is_reliable"]),
-                day_of_month=due_day_from_storage(row["day_of_month"]),
-                active=bool(row["active"]),
-                start_ym=_bounds(row)[0],
-                end_ym=_bounds(row)[1],
+            _row_to_source(
+                row,
                 skipped_for_month=bool(row["skipped_for_month"]),
                 has_month_override=bool(row["has_month_override"]),
                 received_for_month=bool(row["received_for_month"]),
-                day_fixed=bool(row["day_fixed"]),
             )
             for row in cursor.fetchall()
         ]

@@ -24,15 +24,21 @@ def get_live_card_balance(payment_method_repo, get_month_summary, *, card, today
     payments that post afterwards.
     """
     today_ym = YearMonth(today.year, today.month)
-    bills = list(get_month_summary(year_month=today_ym).bills)
+    summary = get_month_summary(year_month=today_ym)
+    bills = list(summary.bills)
     opening_pence = anchored_month_opening_pence(
-        card=card, bills=bills, year=today.year, month=today.month
+        card=card,
+        bills=bills,
+        year=today.year,
+        month=today.month,
+        draws=summary.card_draws,
     )
     return calculate_live_card_balance(
         card=card,
         opening_balance_pence=opening_pence,
         bills=bills,
         today=today,
+        draws=summary.card_draws,
     )
 
 
@@ -104,14 +110,20 @@ def update_card_balances_for_elapsed_dates(
             today.month,
         ):
             continue
-        bills = list(get_month_summary(year_month=today_ym).bills)
+        summary = get_month_summary(year_month=today_ym)
+        bills = list(summary.bills)
         opening_pence = anchored_month_opening_pence(
-            card=card, bills=bills, year=today.year, month=today.month
+            card=card,
+            bills=bills,
+            year=today.year,
+            month=today.month,
+            draws=summary.card_draws,
         )
         state = calculate_card_monthly_state(
             card=card,
             opening_balance_pence=opening_pence,
             bills=bills,
+            draws=summary.card_draws,
         )
         payment_method_repo.update_credit_card_balance(
             card_id=card.id, balance_used=state.closing_balance.pence

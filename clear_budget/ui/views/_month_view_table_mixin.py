@@ -12,9 +12,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTableWidgetItem
 
+from clear_budget.application.card_draw_text import (
+    EDIT_IN_DIALOG_TIP,
+    card_draw_display_name,
+)
 from clear_budget.ui import theme
 from clear_budget.ui.views._month_view_cell_edits import (
     BILL_NO_DAY_MARK,
+    INCOME_AMOUNT_COL,
+    INCOME_DAY_COL,
+    INCOME_NAME_COL,
     INCOME_NO_DAY_MARK,
 )
 from clear_budget.ui.utils import reserves_text
@@ -90,6 +97,7 @@ class MonthViewTableMixin:
         self.income_table.setRowCount(0)
         self.income_table.blockSignals(False)
         self.income_table.blockSignals(True)
+        self._card_names = self.view_model.card_names()
         for row, income in enumerate(self._sort_income(summary.all_income_sources)):
             self._add_income_row(row, income)
         self.income_table.blockSignals(False)
@@ -188,7 +196,9 @@ class MonthViewTableMixin:
         self._apply_income_row_style(row, income, name_item)
 
     def _apply_income_row_style(self, row: int, income, name_item) -> None:
-        if income.is_month_only:
+        if income.is_card_draw and not income.skipped_for_month:
+            self._style_card_draw_row(row, income, name_item)
+        elif income.is_month_only:
             name_item.setText(f"{income.name} (one-off)")
             name_item.setForeground(QColor(theme.colours()["link"]))
         elif income.skipped_for_month:
@@ -206,6 +216,27 @@ class MonthViewTableMixin:
             and income.day_of_month
         ):
             self._apply_day_color(self.income_table, row, income.day_of_month)
+
+    def _style_card_draw_row(self, row: int, income, name_item) -> None:
+        """An emergency card draw reads red across the whole row.
+
+        Its typed cells are made read-only: the draw is edited in its dialog,
+        where the card's available credit is checked; a typed figure would
+        skip that check.
+        """
+        name = card_draw_display_name(income, self._card_names)
+        if income.is_month_only:
+            name += " (one-off)"
+        name_item.setText(name)
+        danger = QColor(theme.colours()["danger"])
+        for col in range(self.income_table.columnCount()):
+            item = self.income_table.item(row, col)
+            if item is None:
+                continue
+            item.setForeground(danger)
+            if col in (INCOME_NAME_COL, INCOME_AMOUNT_COL, INCOME_DAY_COL):
+                item.setFlags(_READ_ONLY)
+                item.setToolTip(EDIT_IN_DIALOG_TIP)
 
     def _apply_day_color(self, table, row: int, day_of_month: int) -> None:
         t = self.view_model.today.day

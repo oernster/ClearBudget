@@ -273,6 +273,22 @@ def _m12_card_balance_included_bills(cursor: sqlite3.Cursor) -> None:
     )
 
 
+_CARD_DRAW_COLUMNS = (
+    ("source_card_id", "INTEGER DEFAULT NULL"),
+    ("card_fee_pence", "INTEGER NOT NULL DEFAULT 0"),
+)
+
+
+def _m13_emergency_card_draws(cursor: sqlite3.Cursor) -> None:
+    """Income drawn from a credit card, on both kinds of income row.
+
+    NULL card and a nil fee on every existing row, which is exactly what an
+    ordinary income is, so an upgraded budget reads as it did before.
+    """
+    _add_columns(cursor, "income_sources", _CARD_DRAW_COLUMNS)
+    _add_columns(cursor, "income_month_extras", _CARD_DRAW_COLUMNS)
+
+
 _MIGRATIONS: tuple[Migration, ...] = (
     _m01_credit_card_detail_columns,
     _m02_bill_target_card,
@@ -286,6 +302,7 @@ _MIGRATIONS: tuple[Migration, ...] = (
     _m10_day_fixed_flags,
     _m11_commitments,
     _m12_card_balance_included_bills,
+    _m13_emergency_card_draws,
 )
 
 # Derived from the list so the two cannot drift apart.

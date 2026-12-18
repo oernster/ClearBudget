@@ -1,12 +1,15 @@
 """Live pro-rated credit card balance projection - extracted for LOC limit."""
 
 import calendar
+from collections.abc import Iterable
 from datetime import date
 
 from clear_budget.domain.entities.bill import Bill
 from clear_budget.domain.entities.credit_card import CreditCard
 from clear_budget.domain.services._prorating import prorate_elapsed_pence
+from clear_budget.domain.services.card_draws import draw_charges_pence
 from clear_budget.domain.value_objects.amount import Amount
+from clear_budget.domain.value_objects.card_draw import CardDraw
 
 
 def _touches_card(bill: Bill, card_id: int) -> bool:
@@ -33,6 +36,7 @@ def month_to_date_net_pence(
     bills: list[Bill],
     today: date,
     posted_bill_ids: frozenset[int] | None = None,
+    draws: Iterable[CardDraw] = (),
 ) -> int:
     """Signed month-to-date movement on the card as of `today`, in pence.
 
@@ -41,8 +45,10 @@ def month_to_date_net_pence(
     day it was due: by default that is any bill ticked paid, while
     `posted_bill_ids` narrows it to the named bills. Otherwise dated bills
     count fully once their day has passed (`<= today.day`) and undated bills
-    accrue evenly across the days of the month that have elapsed. The result
-    is negative when payments so far exceed charges so far.
+    accrue evenly across the days of the month that have elapsed. An emergency
+    card draw is a charge from the day it is made (`<= today.day`), whatever
+    else is ticked. The result is negative when payments so far exceed
+    charges so far.
     """
     days_in_month = calendar.monthrange(today.year, today.month)[1]
     accrued_charges_pence = 0
@@ -70,6 +76,9 @@ def month_to_date_net_pence(
         elif bill.category == "credit_payment" and bill.target_card_id == card.id:
             accrued_payments_pence += amount_pence
 
+    accrued_charges_pence += draw_charges_pence(
+        draws, card_id=card.id, through_day=today.day
+    )
     return accrued_charges_pence - accrued_payments_pence
 
 
@@ -79,19 +88,28 @@ def calculate_live_card_balance(
     opening_balance_pence: int,
     bills: list[Bill],
     today: date,
+    draws: Iterable[CardDraw] = (),
 ) -> Amount:
     """Calculate a card's live balance as of `today`, pro-rating undated bills.
 
     Bills with a `day_of_month` count fully once that day has passed (`<=
     today.day`). Bills with `day_of_month is None` accrue evenly across the
-    month, based on how many of the month's days have elapsed.
+    month, based on how many of the month's days have elapsed. Emergency
+    card draws count from their day.
     """
-    net_pence = month_to_date_net_pence(card=card, bills=bills, today=today)
+    net_pence = month_to_date_net_pence(
+        card=card, bills=bills, today=today, draws=draws
+    )
     return Amount(pence=max(0, opening_balance_pence + net_pence))
 
 
 def anchored_month_opening_pence(
-    *, card: CreditCard, bills: list[Bill], year: int, month: int
+    *,
+    card: CreditCard,
+    bills: list[Bill],
+    year: int,
+    month: int,
+    draws: Iterable[CardDraw] = (),
 ) -> int:
     """Start-of-month opening balance for (year, month), in pence.
 
@@ -120,5 +138,6 @@ def anchored_month_opening_pence(
         bills=bills,
         today=date(year, month, anchor_day),
         posted_bill_ids=frozenset(card.balance_included_bill_ids),
+        draws=draws,
     )
     return card.current_balance_used.pence - pre_anchor_net

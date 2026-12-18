@@ -7,6 +7,7 @@ projection can disagree about what it was built from.
 """
 
 from clear_budget.application.dto.month_summary import MonthSummary
+from clear_budget.domain.services.card_draws import card_draws_from_income
 from clear_budget.domain.value_objects.amount import Amount
 from clear_budget.domain.value_objects.year_month import YearMonth
 
@@ -68,4 +69,5 @@ class MonthSummaryBuilderMixin:
             income_sources=tuple(counted),
             all_income_sources=tuple(all_income),
             assumed_income_sources=tuple(assumed),
+            card_draws=card_draws_from_income(income),
         )

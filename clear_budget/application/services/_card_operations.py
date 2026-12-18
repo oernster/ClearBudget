@@ -2,6 +2,8 @@
 
 from datetime import date
 
+from clear_budget.application.dto.card_draw_check import CardDrawCheck
+from clear_budget.domain.services.card_draws import draw_shortfall_pence
 from clear_budget.domain.value_objects.amount import Amount
 from clear_budget.domain.value_objects.year_month import YearMonth
 
@@ -34,6 +36,73 @@ class CardOperationsMixin:
             start_month=start_month,
             n_months=n_months,
         )
+
+    def check_card_draw(
+        self,
+        *,
+        income,
+        year_month: YearMonth,
+        today: date,
+        replacing=None,
+    ) -> CardDrawCheck | None:
+        """Whether `income`'s card can cover it on its day in `year_month`.
+
+        `replacing` is the entry being edited, as the month lists it: when it
+        already drew on the same card by that day, its old charge is taken
+        back off before the new one is checked. None when `income` is not a
+        card draw or its card is no longer an active card.
+        """
+        from clear_budget.application.services._card_projection import (
+            card_available_on_day_pence,
+        )
+
+        if not income.is_card_draw:
+            return None
+        drop = 0
+        if (
+            replacing is not None
+            and replacing.source_card_id == income.source_card_id
+            and replacing.day_of_month is not None
+            and replacing.day_of_month <= income.day_of_month
+        ):
+            drop = replacing.card_charge.pence
+        available = card_available_on_day_pence(
+            self.payment_method_repo,
+            self.get_month_summary,
+            card_id=income.source_card_id,
+            year_month=year_month,
+            day=income.day_of_month,
+            today_ym=YearMonth(today.year, today.month),
+            drop_draws=drop,
+        )
+        if available is None:
+            return None
+        return CardDrawCheck(
+            available_pence=available,
+            shortfall_pence=draw_shortfall_pence(
+                charge_pence=income.card_charge.pence, available_pence=available
+            ),
+        )
+
+    def card_names(self) -> dict[int, str]:
+        """Every card's name by id, closed cards included.
+
+        What an emergency draw is labelled with; a draw outlives its card
+        being closed, so closed cards still answer.
+        """
+        return {
+            card.id: card.name
+            for card in self.payment_method_repo.get_all_credit_cards(
+                include_inactive=True
+            )
+        }
+
+    def card_draw_lines(self, *, year_month: YearMonth) -> tuple[str, ...]:
+        """The month's emergency card draws, one worded line each."""
+        from clear_budget.application.card_draw_text import card_draw_lines
+
+        summary = self.get_month_summary(year_month=year_month)
+        return card_draw_lines(summary.income_sources, self.card_names())
 
     def get_credit_cards(
         self, include_inactive: bool = False

@@ -29,6 +29,10 @@ class InvalidBillAmountChangeError(BudgetError):
     """A scheduled change to a bill's amount is not a real month."""
 
 
+class InvalidCardDrawError(BudgetError):
+    """Raised when an emergency card draw cannot describe a real draw."""
+
+
 class BillNotFoundError(BudgetError):
     """Raised when a bill is not found."""
 

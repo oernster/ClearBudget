@@ -267,7 +267,10 @@ class SolvencyPanelDisplayMixin:
                 )
             )
             timeline_lines = self._build_income_timeline(
-                opening_pence, remaining_income, remaining_bills
+                opening_pence,
+                remaining_income,
+                remaining_bills,
+                self.view_model.budget_service.card_names(),
             )
             # The same walk the forward months read, over the same outstanding
             # items the timeline uses, so the line and the timeline agree.
@@ -275,14 +278,16 @@ class SolvencyPanelDisplayMixin:
                 opening_pence,
                 SimpleNamespace(income_sources=remaining_income, bills=remaining_bills),
             )
-            self.month_breakdown_label.setText(
-                f"{month_name} balance breakdown:\n"
-                + "\n".join(
-                    [self._overdrawn_line(opening_pence, walk), *timeline_lines]
-                )
+            self._set_breakdown(
+                [
+                    f"{month_name} balance breakdown:",
+                    self._overdrawn_line(opening_pence, walk),
+                    *timeline_lines,
+                ]
             )
         else:
             self.month_breakdown_label.setText("")
+        self._update_card_draws(summary)
 
         self._update_month_gap(report.year_month)
         self._update_assumed(report)

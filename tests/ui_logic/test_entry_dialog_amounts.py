@@ -21,7 +21,12 @@ import pytest
 
 from clear_budget.domain.value_objects.amount import Amount
 from clear_budget.domain.value_objects.year_month import YearMonth
-from clear_budget.ui.widgets._entry_dialog_rules import EntryDialogRulesMixin
+from clear_budget.ui.widgets._entry_dialog_rules import (
+    EntryDialogRulesMixin,
+    month_range_refusal,
+)
+from clear_budget.ui.widgets._income_card_draw import IncomeCardDrawMixin
+from clear_budget.ui.widgets._start_month_section import StartMonthMixin
 from clear_budget.ui.widgets.bill_dialog import BillDialog
 from clear_budget.ui.widgets.income_dialog import IncomeDialog
 
@@ -45,11 +50,22 @@ def _combo(text: str, data=None):
     return SimpleNamespace(currentText=lambda: text, currentData=lambda: data)
 
 
-class _IncomeForm(EntryDialogRulesMixin):
+def _starts(chosen: YearMonth | None):
+    """A first-month box: ticked on `chosen`; clear when None."""
+    return SimpleNamespace(isChecked=lambda: chosen is not None, isHidden=lambda: False)
+
+
+def _month_picker(chosen: YearMonth | None):
+    month = chosen or _VIEWED
+    picked = SimpleNamespace(year=lambda: month.year, month=lambda: month.month)
+    return SimpleNamespace(date=lambda: picked)
+
+
+class _IncomeForm(IncomeCardDrawMixin, StartMonthMixin, EntryDialogRulesMixin):
     get_income = IncomeDialog.get_income
     _chosen_end_month = IncomeDialog._chosen_end_month
 
-    def __init__(self, amount: str, income=None) -> None:
+    def __init__(self, amount: str, income=None, start=None) -> None:
         self.income = income
         self.current_month = _VIEWED
         self.name_edit = _text("New job")
@@ -58,15 +74,23 @@ class _IncomeForm(EntryDialogRulesMixin):
         self.ends_check = _check()
         self.one_off_check = _check()
         self.day_fixed_check = _check()
+        self.card_draw_check = _check()
+        self.card_combo = _combo("")
+        self.fee_edit = _text("")
+        self.starts_check = _starts(start)
+        self.start_month_edit = _month_picker(start)
 
 
-class _BillForm(EntryDialogRulesMixin):
+class _BillForm(StartMonthMixin, EntryDialogRulesMixin):
     get_bill = BillDialog.get_bill
+    _chosen_end_month = BillDialog._chosen_end_month
     _internal_category = staticmethod(BillDialog._internal_category)
 
-    def __init__(self, amount: str) -> None:
+    def __init__(self, amount: str, start=None) -> None:
         self.bill = None
         self.current_month = _VIEWED
+        self.starts_check = _starts(start)
+        self.start_month_edit = _month_picker(start)
         self.payment_method_repo = None
         self.name_edit = _text("Rent")
         self.amount_edit = _text(amount)
@@ -116,3 +140,47 @@ class TestWhereANewIncomeStarts:
 
     def test_a_new_bill_still_starts_there_too(self) -> None:
         assert _BillForm("10").get_bill().start_ym == _VIEWED
+
+
+class TestAChosenFirstMonth:
+    """Ticking "starts in a chosen month" sets the start, either way in time."""
+
+    @pytest.mark.parametrize("chosen", [YearMonth(2019, 4), YearMonth(2018, 11)])
+    def test_a_new_income_starts_there(self, chosen: YearMonth) -> None:
+        assert _IncomeForm("10", start=chosen).get_income().start_ym == chosen
+
+    def test_an_edited_income_moves_to_it(self) -> None:
+        existing = SimpleNamespace(id=4, start_ym=None)
+        chosen = YearMonth(2019, 3)
+        form = _IncomeForm("10", existing, start=chosen)
+        assert form.get_income().start_ym == chosen
+
+    def test_a_new_bill_starts_there(self) -> None:
+        chosen = YearMonth(2019, 6)
+        assert _BillForm("10", start=chosen).get_bill().start_ym == chosen
+
+    def test_a_hidden_box_chooses_nothing(self) -> None:
+        form = _IncomeForm("10", start=YearMonth(2019, 6))
+        form.starts_check = SimpleNamespace(
+            isChecked=lambda: True, isHidden=lambda: True
+        )
+        assert form.get_income().start_ym == _VIEWED
+
+
+class TestTheMonthsMustBeInOrder:
+    def test_an_end_before_the_start_is_refused(self) -> None:
+        refusal = month_range_refusal(
+            YearMonth(2019, 5), YearMonth(2019, 4), noun="bill"
+        )
+        assert refusal and "bill cannot end before it starts" in refusal
+
+    @pytest.mark.parametrize(
+        ("start", "end"),
+        [
+            (YearMonth(2019, 4), YearMonth(2019, 4)),
+            (None, YearMonth(2019, 4)),
+            (YearMonth(2019, 4), None),
+        ],
+    )
+    def test_any_other_pair_stands(self, start, end) -> None:
+        assert month_range_refusal(start, end, noun="income") is None

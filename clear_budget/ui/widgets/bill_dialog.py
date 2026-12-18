@@ -27,6 +27,7 @@ from clear_budget.ui.widgets._entry_dialog_rules import (
     EntryDialogRulesMixin,
     entry_start_month,
 )
+from clear_budget.ui.widgets._start_month_section import StartMonthMixin
 from clear_budget.ui.widgets.themed_combo_box import ThemedComboBox
 
 # Opened wide enough for the amount-change row (a full month name, an amount
@@ -35,7 +36,9 @@ _DIALOG_WIDTH_PX = 620
 _DIALOG_HEIGHT_PX = 560
 
 
-class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
+class BillDialog(
+    StartMonthMixin, EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog
+):
     """Dialog for creating/editing a bill."""
 
     CATEGORIES: ClassVar[list[str]] = [
@@ -148,6 +151,8 @@ class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
                 self.pays_card_combo.addItem(card.name, card.id)
         layout.addWidget(self.pays_card_combo)
 
+        self._build_start_month(layout, noun="bill")
+
         self.ends_check = QCheckBox("This bill ends (set a final month)")
         self.ends_check.setToolTip(
             "For subscriptions or credit payments with a final payment. The bill"
@@ -210,6 +215,9 @@ class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
             # A one-off already ends this month; the end-month row is implied.
             self.ends_check.setEnabled(not checked)
             self.end_date_edit.setEnabled(not checked and self.ends_check.isChecked())
+        # A one-off starts in this month and a this-month-only edit leaves the
+        # start alone, so in either case a first month has nothing to say.
+        self._show_start_month(not checked)
 
     def _update_pays_card_visibility(self) -> None:
         visible = (
@@ -259,6 +267,7 @@ class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
         if bill.end_ym is not None:
             self.ends_check.setChecked(True)
             self.end_date_edit.setDate(QDate(bill.end_ym.year, bill.end_ym.month, 1))
+        self._load_start_month(bill.start_ym)
         if bill.has_month_override:
             self.month_only_check.setChecked(True)
         self._amount_changes = list(bill.amount_changes)
@@ -280,9 +289,20 @@ class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
         """
         if self._refuse_unreadable_amount():
             return
+        if self._refuse_month_range(
+            self._chosen_start_month(), self._chosen_end_month(), noun="bill"
+        ):
+            return
         if not self._commit_pending_amount_change():
             return
         super().accept()
+
+    def _chosen_end_month(self) -> YearMonth | None:
+        """The final month the user named; None when the bill continues."""
+        if not self.ends_check.isChecked():
+            return None
+        end_date = self.end_date_edit.date()
+        return YearMonth(end_date.year(), end_date.month())
 
     def get_bill(self) -> Bill | None:
         """Get bill from form (returns None if invalid)."""
@@ -312,18 +332,17 @@ class BillDialog(EntryDialogRulesMixin, BillAmountChangesSectionMixin, QDialog):
 
             target_card_id = self.pays_card_combo.currentData()
 
-            end_ym = None
-            # A new bill exists from the month it was created onward. Editing an
-            # existing one never moves its start, since that would restate what
-            # earlier months already reported.
-            start_ym = entry_start_month(self.bill, self.current_month)
+            # A new bill exists from the month it was created onward unless a
+            # first month was chosen. Editing one moves its start only when
+            # asked, since that restates what earlier months already reported.
+            start_ym = entry_start_month(
+                self.bill, self.current_month, self._chosen_start_month()
+            )
+            end_ym = self._chosen_end_month()
             if self.bill is None and self.month_only_check.isChecked():
                 # One-off: scoped to exactly the viewed month.
                 start_ym = self.current_month
                 end_ym = self.current_month
-            elif self.ends_check.isChecked():
-                end_date = self.end_date_edit.date()
-                end_ym = YearMonth(end_date.year(), end_date.month())
 
             return Bill(
                 id=self.bill.id if self.bill else 0,

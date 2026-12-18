@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from clear_budget.domain.entities.bill import Bill
 from clear_budget.domain.entities.income_source import IncomeSource
 from clear_budget.domain.value_objects.amount import Amount
+from clear_budget.domain.value_objects.card_draw import CardDraw
 from clear_budget.domain.value_objects.year_month import YearMonth
 
 
@@ -42,6 +43,9 @@ class MonthSummary:
     income_sources: tuple[IncomeSource, ...] = ()  # counted - used for calculations
     all_income_sources: tuple[IncomeSource, ...] = ()  # active + inactive - display
     assumed_income_sources: tuple[IncomeSource, ...] = ()  # active, not reliable
+    # The card side of the month's emergency card draws. Every card
+    # calculation reads these beside `bills`; the bank side is the income.
+    card_draws: tuple[CardDraw, ...] = ()
 
     def __str__(self) -> str:
         return (

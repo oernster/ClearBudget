@@ -162,6 +162,7 @@ class GraphSeriesMixin:
                     bills=bills,
                     year=year_month.year,
                     month=year_month.month,
+                    draws=summary.card_draws,
                 )
             else:
                 opening = chained[card.id]
@@ -172,6 +173,7 @@ class GraphSeriesMixin:
                     card=card,
                     bills=bills,
                     today=date(year_month.year, year_month.month, days),
+                    draws=summary.card_draws,
                 ),
             )
             values = tuple(
@@ -182,6 +184,7 @@ class GraphSeriesMixin:
                         card=card,
                         bills=bills,
                         today=date(year_month.year, year_month.month, day),
+                        draws=summary.card_draws,
                     )
                     + (interest if day == days else 0),
                 )

@@ -1,10 +1,12 @@
 """Narrative-building helpers for SolvencyPanel - extracted for LOC limit."""
 
+from clear_budget.application.card_draw_text import card_draw_display_name
 from clear_budget.application.services._month_walk import (
     LOW_AT_START,
     walk_month,
 )
 from clear_budget.ui import theme
+from clear_budget.ui.views._solvency_panel_card_draws import DrawLine
 from clear_budget.ui.views._solvency_panel_month_lines import (
     SolvencyPanelMonthLinesMixin,
 )
@@ -252,7 +254,9 @@ class SolvencyPanelNarrativeMixin(SolvencyPanelMonthLinesMixin):
         return "pays for itself exactly"
 
     @staticmethod
-    def _build_income_timeline(opening_pence: int, income_sources, bills) -> list[str]:
+    def _build_income_timeline(
+        opening_pence: int, income_sources, bills, card_names=None
+    ) -> list[str]:
         """Build a chronological line-per-income balance breakdown for the month.
 
         Bank bill events shift the running balance silently (so the closing
@@ -263,14 +267,23 @@ class SolvencyPanelNarrativeMixin(SolvencyPanelMonthLinesMixin):
         still outstanding from ``opening_pence`` onward (see
         ``BudgetService.get_remaining_month_items``), otherwise bills already
         paid before today would be subtracted twice.
+
+        An emergency card draw's line names its card (from ``card_names``)
+        and comes back as a DrawLine, which the page draws red.
         """
         events = []
         for inc in income_sources:
-            events.append((inc.day_of_month or 1, inc.amount.pence, inc.name, True))
+            kind = DrawLine if inc.is_card_draw else str
+            name = (
+                card_draw_display_name(inc, card_names or {})
+                if inc.is_card_draw
+                else inc.name
+            )
+            events.append((inc.day_of_month or 1, inc.amount.pence, name, kind))
         for bill in bills:
             if bill.payment_method_id == 1:
                 events.append(
-                    (bill.day_of_month or 28, -bill.amount.pence, bill.name, False)
+                    (bill.day_of_month or 28, -bill.amount.pence, bill.name, None)
                 )
         events.sort(key=lambda e: (e[0], -e[1]))
 
@@ -282,14 +295,14 @@ class SolvencyPanelNarrativeMixin(SolvencyPanelMonthLinesMixin):
         # lowest before anything happens, reported as "at the start".
         low_pence = opening_pence
         low_day = _LOW_AT_START
-        for day, delta, name, is_income in events:
+        for day, delta, name, kind in events:
             balance += delta
             if balance < low_pence:
                 low_pence = balance
                 low_day = day
-            if is_income:
+            if kind is not None:
                 lines.append(
-                    f"Day {day}: {name} +{fmt(delta)} -> balance {fmt(balance)}"
+                    kind(f"Day {day}: {name} +{fmt(delta)} -> balance {fmt(balance)}")
                 )
         # Same shape as the forward months' line, so the three months of the
         # page read as one series rather than as three separate reports.

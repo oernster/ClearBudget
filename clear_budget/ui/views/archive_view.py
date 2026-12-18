@@ -161,7 +161,9 @@ class ArchiveView(QWidget):
                 if self._shows_reserves()
                 else None
             )
-            dialog = ArchiveDetailDialog(self, month, summary, reserved)
+            dialog = ArchiveDetailDialog(
+                self, month, summary, reserved, self.budget_service.card_names()
+            )
             dialog.exec()
 
     def on_load_history(self) -> None:
