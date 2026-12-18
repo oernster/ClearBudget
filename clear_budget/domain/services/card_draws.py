@@ -11,11 +11,21 @@ from clear_budget.domain.entities.income_source import IncomeSource
 from clear_budget.domain.value_objects.card_draw import CardDraw
 
 
+def drawing_incomes(incomes: Iterable[IncomeSource]) -> tuple[IncomeSource, ...]:
+    """The incomes among `incomes` that draw on a card, in the order given."""
+    return tuple(
+        income
+        for income in incomes
+        if income.source_card_id is not None and income.day_of_month is not None
+    )
+
+
 def card_draws_from_income(incomes: Iterable[IncomeSource]) -> tuple[CardDraw, ...]:
     """The card side of every card draw among a month's income.
 
     Reads the income a month actually contains, so a skipped or ended draw
-    charges no card, exactly as it pays nothing into the bank.
+    charges no card, exactly as it pays nothing into the bank. Position for
+    position it matches `drawing_incomes` of the same incomes.
     """
     return tuple(
         CardDraw(
@@ -23,8 +33,7 @@ def card_draws_from_income(incomes: Iterable[IncomeSource]) -> tuple[CardDraw, .
             charge_pence=income.card_charge.pence,
             day=income.day_of_month,
         )
-        for income in incomes
-        if income.source_card_id is not None and income.day_of_month is not None
+        for income in drawing_incomes(incomes)
     )
 
 

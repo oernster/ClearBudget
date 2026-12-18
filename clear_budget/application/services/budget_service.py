@@ -1,5 +1,6 @@
 """BudgetService  -  main application orchestrator."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -81,6 +82,9 @@ class BudgetService(
     # with no reserves store simply reserves nothing, which is exactly what a
     # database written before the feature contains.
     commitment_repo: CommitmentRepository | None = None
+    # Today's date, injectable so a test can pin it. A month's emergency draws
+    # are judged from the card's balance as it stands now, chained forward.
+    clock: Callable[[], date] = date.today
 
     def calculate_solvency_from_summary(
         self,

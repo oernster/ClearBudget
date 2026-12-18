@@ -15,6 +15,8 @@ from PySide6.QtWidgets import QTableWidgetItem
 from clear_budget.application.card_draw_text import (
     EDIT_IN_DIALOG_TIP,
     card_draw_display_name,
+    refused_draw_name,
+    refused_draw_tip,
 )
 from clear_budget.ui import theme
 from clear_budget.ui.views._month_view_cell_edits import (
@@ -98,6 +100,7 @@ class MonthViewTableMixin:
         self.income_table.blockSignals(False)
         self.income_table.blockSignals(True)
         self._card_names = self.view_model.card_names()
+        self._refused_draws = summary.refused_draws
         for row, income in enumerate(self._sort_income(summary.all_income_sources)):
             self._add_income_row(row, income)
         self.income_table.blockSignals(False)
@@ -224,10 +227,18 @@ class MonthViewTableMixin:
         where the card's available credit is checked; a typed figure would
         skip that check.
         """
-        name = card_draw_display_name(income, self._card_names)
+        refused = income in self._refused_draws
+        name = (refused_draw_name if refused else card_draw_display_name)(
+            income, self._card_names
+        )
         if income.is_month_only:
             name += " (one-off)"
         name_item.setText(name)
+        tip = (
+            refused_draw_tip(income, self._card_names)
+            if refused
+            else EDIT_IN_DIALOG_TIP
+        )
         danger = QColor(theme.colours()["danger"])
         for col in range(self.income_table.columnCount()):
             item = self.income_table.item(row, col)
@@ -236,7 +247,7 @@ class MonthViewTableMixin:
             item.setForeground(danger)
             if col in (INCOME_NAME_COL, INCOME_AMOUNT_COL, INCOME_DAY_COL):
                 item.setFlags(_READ_ONLY)
-                item.setToolTip(EDIT_IN_DIALOG_TIP)
+                item.setToolTip(tip)
 
     def _apply_day_color(self, table, row: int, day_of_month: int) -> None:
         t = self.view_model.today.day

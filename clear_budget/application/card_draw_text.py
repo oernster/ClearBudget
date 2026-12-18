@@ -50,3 +50,18 @@ def card_draw_lines(
 def card_draw_display_name(income: IncomeSource, card_names: Mapping[int, str]) -> str:
     """The income's name with its draw label, for a row that shows it red."""
     return f"{income.name} ({card_draw_label(income, card_names)})"
+
+
+def refused_draw_name(income: IncomeSource, card_names: Mapping[int, str]) -> str:
+    """'Cash (emergency draw from Jaja), refused: over the limit'."""
+    return f"{card_draw_display_name(income, card_names)}, refused: over the limit"
+
+
+def refused_draw_tip(income: IncomeSource, card_names: Mapping[int, str]) -> str:
+    """Why a refused draw is listed yet counted nowhere."""
+    card = card_names.get(income.source_card_id, REMOVED_CARD)
+    return (
+        f"{card} would not have the credit to cover this draw on day"
+        f" {income.day_of_month}, so a card machine would refuse it. This month"
+        " it pays nothing into the bank and charges nothing to the card."
+    )

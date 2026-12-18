@@ -5,6 +5,8 @@ from clear_budget.application.card_draw_text import (
     card_draw_display_name,
     card_draw_label,
     card_draw_lines,
+    refused_draw_name,
+    refused_draw_tip,
 )
 from clear_budget.domain.entities.income_source import IncomeSource
 from clear_budget.domain.value_objects.amount import Amount
@@ -38,6 +40,18 @@ def test_the_display_name_carries_the_label() -> None:
     assert card_draw_display_name(_income(1, fee=250), _NAMES) == (
         "Cash 1 (emergency draw from Jaja, fee £2.50)"
     )
+
+
+def test_a_refused_draw_says_so() -> None:
+    assert refused_draw_name(_income(12), _NAMES) == (
+        "Cash 12 (emergency draw from Jaja), refused: over the limit"
+    )
+
+
+def test_a_refused_draw_explains_itself() -> None:
+    tip = refused_draw_tip(_income(12), _NAMES)
+    assert tip.startswith("Jaja would not have the credit to cover this draw on day 12")
+    assert "pays nothing into the bank and charges nothing to the card" in tip
 
 
 def test_lines_list_only_draws_in_day_order() -> None:

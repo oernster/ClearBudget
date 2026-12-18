@@ -10,9 +10,7 @@ from clear_budget.domain.services._card_live_projection import (
 from clear_budget.domain.services.card_monthly_calculator import (
     calculate_card_monthly_state,
 )
-from clear_budget.domain.services.credit_limit_schedule import (
-    effective_credit_limit_pence,
-)
+from clear_budget.domain.services.card_draw_refusal import credit_left_pence
 from clear_budget.domain.value_objects.year_month import YearMonth
 
 
@@ -115,8 +113,7 @@ def card_available_on_day_pence(
         )
         - drop_draws
     )
-    limit = effective_credit_limit_pence(card=card, as_of=on_day)
-    return max(0, limit - max(0, balance))
+    return credit_left_pence(card=card, balance_pence=balance, on_day=on_day)
 
 
 def get_card_monthly_states(

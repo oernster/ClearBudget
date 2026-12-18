@@ -105,7 +105,9 @@ data kept locally.
 - Emergency card draws: an income marked as cash drawn from a chosen card,
   one-off or recurring, with an optional fee. The bank receives the amount; the
   card is charged the amount plus the fee on the draw day and accrues interest
-  at its usual APR. A draw the card could not cover on that day is refused.
+  at its usual APR. A draw the card could not cover on that day is refused,
+  both when it is saved and in any later month a recurring draw reaches with
+  the card too full: that month it pays nothing in and charges nothing.
   Every draw reads red wherever it appears: the month table, Solvency, the card
   panel, the Archive and exported reports
 

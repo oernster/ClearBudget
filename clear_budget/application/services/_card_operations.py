@@ -64,7 +64,10 @@ class CardOperationsMixin:
             and replacing.source_card_id == income.source_card_id
             and replacing.day_of_month is not None
             and replacing.day_of_month <= income.day_of_month
+            and replacing
+            not in self.get_month_summary(year_month=year_month).refused_draws
         ):
+            # Only a draw the month made is on the card to be taken back.
             drop = replacing.card_charge.pence
         available = card_available_on_day_pence(
             self.payment_method_repo,

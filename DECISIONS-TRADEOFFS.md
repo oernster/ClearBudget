@@ -130,7 +130,11 @@ new kind of entry. The bank receives the amount; the card is charged the
 amount plus any fee on the same day, counted exactly as a card bill is, so
 its interest follows the card's usual rate. A draw the card could not cover
 on that day is refused rather than warned about, since a card machine would
-refuse it too. Every draw reads red wherever it appears, because it is
+refuse it too. The refusal is made month by month as well as on saving: a
+recurring draw that reaches a month with the card too full is listed in red
+as refused and counted nowhere, so a projection can never keep living on a
+card past its limit. A draw that has already happened (ticked Received or
+inside a typed card balance) and a month already gone are never refused. Every draw reads red wherever it appears, because it is
 borrowing that looks like income. The cost: many cards charge cash at a
 higher rate than purchases, which the projection does not model, so a card's
 interest can run low while a draw is outstanding.

@@ -46,6 +46,9 @@ class MonthSummary:
     # The card side of the month's emergency card draws. Every card
     # calculation reads these beside `bills`; the bank side is the income.
     card_draws: tuple[CardDraw, ...] = ()
+    # Draws the card could not cover on their day this month: listed for
+    # display, counted nowhere (no income to the bank, no charge on the card).
+    refused_draws: tuple[IncomeSource, ...] = ()
 
     def __str__(self) -> str:
         return (
