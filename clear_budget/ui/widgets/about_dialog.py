@@ -78,6 +78,15 @@ _SHIPPED: list[str] = [
         "contributors. Stores the remembered sign-in in the operating "
         "system's own credential store. Licensed under the MIT Licence.</li>"
     ),
+    (
+        "<li><b>jaraco.classes, jaraco.context and jaraco.functools</b> - "
+        "Copyright &copy; Jason R. Coombs. Helpers keyring is built on. "
+        "Licensed under the MIT Licence.</li>"
+    ),
+    (
+        "<li><b>more-itertools</b> - Copyright &copy; Erik Rose. Used by "
+        "jaraco.functools. Licensed under the MIT Licence.</li>"
+    ),
 ]
 if _IS_WINDOWS:
     _SHIPPED.append(
