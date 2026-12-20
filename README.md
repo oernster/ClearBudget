@@ -240,6 +240,8 @@ Bundled with the application:
 - **SQLite**: public domain
 - **OpenSSL** (Apache-2.0) and **libffi** (MIT-style), linked by Python
 - **bcrypt** (Apache-2.0) and **keyring** (MIT)
+- **jaraco.classes**, **jaraco.context**, **jaraco.functools** and
+  **more-itertools** (MIT), which keyring is built on
 - Windows only: **pywin32** (PSF Licence) and **pywin32-ctypes** (BSD-style)
 - Linux only: **SecretStorage** (BSD-3-Clause), **Jeepney** (MIT) and
   **cryptography** (Apache-2.0 or BSD-3-Clause)
