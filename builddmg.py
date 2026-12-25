@@ -344,7 +344,11 @@ def build_app_bundle(entitlements_path: Path, icns_path: Path | None = None) -> 
     root = Path(__file__).parent
     icon_args = ["--icon", str(icns_path)] if icns_path else []
 
-    add_data = [f"{root / 'VERSION'}:.", f"{root / 'LICENSE'}:."]
+    add_data = [
+        f"{root / 'VERSION'}:.",
+        f"{root / 'LICENSE'}:.",
+        f"{root / 'LICENSE-GPL-3.0.txt'}:.",
+    ]
     # A missing asset FAILS the build rather than being skipped. Skipping it
     # produced a bundle that launched perfectly with a control wearing no
     # picture, discoverable only by running the packaged app and looking; the

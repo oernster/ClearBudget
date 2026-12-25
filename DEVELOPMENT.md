@@ -67,7 +67,7 @@ Testing is in [TESTING.md](TESTING.md).
    collected binaries and data through `build_prune.should_prune`, since a
    single-file build has no folder to prune afterwards.
 4. Runs PyInstaller (onefile, windowed) on that spec with the payload,
-   `LICENSE`, the icons and the shrunk theme artwork, into
+   `LICENSE`, `LICENSE-GPL-3.0.txt`, the icons and the shrunk theme artwork, into
    `dist-installer.build\`.
 5. Moves the result to `dist-installer\ClearBudgetSetup.exe`, the per-user
    installer that ships.

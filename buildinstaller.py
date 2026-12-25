@@ -149,6 +149,7 @@ def main() -> int:
         (str(PROJECT_ROOT / "VERSION"), "."),
         # Licences (shown in installer UI and shipped for runtime UI dialogs).
         (str(PROJECT_ROOT / "LICENSE"), "."),
+        (str(PROJECT_ROOT / "LICENSE-GPL-3.0.txt"), "."),
         # Ship icon assets so the installer can set its own window icon and so
         # it can deploy them next to ClearBudget.exe (for taskbar + shortcut icon
         # consistency).

@@ -93,6 +93,9 @@ def build_exe() -> int:
         f"--add-data={artwork / 'darkmode.png'}:.",
         f"--add-data={artwork / 'donate.png'}:.",
         "--add-data=VERSION:.",
+        # The LGPL and the GPL it builds on travel with the application.
+        "--add-data=LICENSE:.",
+        "--add-data=LICENSE-GPL-3.0.txt:.",
         # keyring discovers its OS backends via entry points, which PyInstaller
         # cannot see statically; collect that package so Remember me works
         # frozen. The backends package rather than all of keyring, because

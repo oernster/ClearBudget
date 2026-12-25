@@ -265,6 +265,7 @@ modules:
       - install -Dm644 packaging/${APP_ID}.desktop /app/share/applications/${APP_ID}.desktop
       - install -Dm644 packaging/${APP_ID}.metainfo.xml /app/share/metainfo/${APP_ID}.metainfo.xml
       - install -Dm644 LICENSE /app/share/licenses/${APP_ID}/LICENSE
+      - install -Dm644 LICENSE-GPL-3.0.txt /app/share/licenses/${APP_ID}/LICENSE-GPL-3.0.txt
     sources:
       - type: file
         path: main.py
@@ -272,6 +273,8 @@ modules:
         path: VERSION
       - type: file
         path: LICENSE
+      - type: file
+        path: LICENSE-GPL-3.0.txt
       - type: file
         path: ClearBudget_16.png
       - type: file

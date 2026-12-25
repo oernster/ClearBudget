@@ -228,7 +228,8 @@ supports maintenance and further development.
 ## Licence
 
 Distributed under the GNU Lesser General Public Licence v3.0. See
-[LICENSE](LICENSE), Help > View Licence in the application or
+[LICENSE](LICENSE) and the GNU GPL v3.0 it builds on
+([LICENSE-GPL-3.0.txt](LICENSE-GPL-3.0.txt)), Help > View Licence in the application or
 https://www.gnu.org/licenses/lgpl-3.0.html.
 
 ### Open Source Credits
